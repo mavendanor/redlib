@@ -28,11 +28,16 @@
         {% else %}
             <div id="duplicates_msg"><h3>Duplicates</h3></div>
             {% if num_posts_filtered > 0 %}
+            <input type="checkbox" id="toggle_filtered_posts" class="filtered_posts_checkbox" style="display:none;" />
             <div class="filtered_posts_indicator" {% if !filtered_flairs.is_empty() %}title="{{ crate::utils::format_filtered_tooltip(filtered_flairs, num_posts_filtered, num_flair_filtered) }}"{% endif %}>
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="filter_icon">
                     <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
                 </svg>
                 <span class="filtered_posts_text">{{ crate::utils::format_filtered_posts(num_posts_filtered, num_flair_filtered, all_posts_filtered) }}</span>
+                <label for="toggle_filtered_posts" class="filtered_posts_toggle_btn" role="button" tabindex="0" onclick="document.body.classList.toggle('show_filtered_posts');" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+                    <span class="show_label">Show</span>
+                    <span class="hide_label">Hide</span>
+                </label>
                 {% if !filtered_flairs.is_empty() %}
                 <div class="filtered_posts_dropdown">
                     <div class="filtered_dropdown_title">Hidden by flair:</div>
@@ -64,8 +69,15 @@
             {% for post in duplicates -%}
                 {# TODO: utils::post should be reworked to permit a truncated display of a post as below #}
                 {% if !(post.flags.nsfw) || prefs.show_nsfw == "on" %}
-                <div class="post {% if post.flags.stickied %}stickied{% endif %}" id="{{ post.id }}">
+                <div class="post {% if post.flags.stickied %}stickied{% endif %}{% if post.is_filtered %} is_filtered_post{% endif %}" id="{{ post.id }}">
                         <p class="post_header">
+                            {% if post.is_filtered %}
+                            <span class="filtered_post_badge">
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="filter_icon"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+                                <span>Filtered: {{ post.filter_reason.as_deref().unwrap_or("Filter") }}</span>
+                            </span>
+                            <span class="dot">&bull;</span>
+                            {% endif %}
                             {% let community -%}
                             {% if post.community.starts_with("u_") -%}
                                 {% let community = format!("u/{}", &post.community[2..]) -%}

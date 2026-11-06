@@ -55,11 +55,16 @@
 			{% endif %}
 
 			{% if num_posts_filtered > 0 %}
+			<input type="checkbox" id="toggle_filtered_posts" class="filtered_posts_checkbox" style="display:none;" />
 			<div class="filtered_posts_indicator" {% if !filtered_flairs.is_empty() %}title="{{ crate::utils::format_filtered_tooltip(filtered_flairs, num_posts_filtered, num_flair_filtered) }}"{% endif %}>
 				<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="filter_icon">
 					<polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
 				</svg>
 				<span class="filtered_posts_text">{{ crate::utils::format_filtered_posts(num_posts_filtered, num_flair_filtered, all_posts_filtered) }}</span>
+				<label for="toggle_filtered_posts" class="filtered_posts_toggle_btn" role="button" tabindex="0" onclick="document.body.classList.toggle('show_filtered_posts');" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}">
+					<span class="show_label">Show</span>
+					<span class="hide_label">Hide</span>
+				</label>
 				{% if !filtered_flairs.is_empty() %}
 				<div class="filtered_posts_dropdown">
 					<div class="filtered_dropdown_title">Hidden by flair:</div>
@@ -76,11 +81,11 @@
 			</div>
 			{% endif %}
 
-			{% if !all_posts_filtered %}
+			{% if !no_posts %}
 			<div id="posts">
 			{% for post in posts %}
 			{% if !(post.flags.nsfw && prefs.show_nsfw != "on") %}
-			<hr class="sep" />
+			<hr class="sep{% if post.is_filtered %} is_filtered_sep{% endif %}" />
 			{% call utils::post_in_list(post) %}
 			{% endif %}
 			{% endfor %}

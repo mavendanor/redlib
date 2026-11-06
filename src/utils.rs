@@ -350,6 +350,8 @@ pub struct Post {
 	pub nsfw: bool,
 	pub out_url: Option<String>,
 	pub ws_url: String,
+	pub is_filtered: bool,
+	pub filter_reason: Option<String>,
 }
 
 impl Post {
@@ -830,43 +832,46 @@ pub struct FilteredFlairItem {
 }
 
 pub fn filter_posts(posts: &mut Vec<Post>, filters: &HashSet<String>) -> (u64, u64, Vec<FilteredFlairItem>, bool) {
-	// This is the length of the Vec<Post> prior to applying the filter.
-	let lb: u64 = posts.len().try_into().unwrap_or(0);
-
 	if posts.is_empty() {
 		(0, 0, Vec::new(), false)
 	} else {
+		let mut total_filtered: u64 = 0;
 		let mut flair_filtered: u64 = 0;
 		let mut flair_counts: std::collections::BTreeMap<(String, String), u64> = std::collections::BTreeMap::new();
-		posts.retain(|p| {
-			if filters.contains(&p.community) || filters.contains(&["u_", &p.author.name].concat()) {
-				return false;
-			}
-			if !p.flair.text.is_empty() {
+
+		for p in posts.iter_mut() {
+			if filters.contains(&p.community) {
+				p.is_filtered = true;
+				p.filter_reason = Some(format!("r/{}", p.community));
+				total_filtered += 1;
+			} else if filters.contains(&["u_", &p.author.name].concat()) {
+				p.is_filtered = true;
+				p.filter_reason = Some(format!("u/{}", p.author.name));
+				total_filtered += 1;
+			} else if !p.flair.text.is_empty() {
 				let sub_key = encode_flair_filter(&p.community, &p.flair.text);
 				let all_key = encode_flair_filter("*", &p.flair.text);
 				if filters.iter().any(|f| {
 					let f_lower = f.to_lowercase();
 					f_lower == sub_key || f_lower == all_key
 				}) {
+					p.is_filtered = true;
+					p.filter_reason = Some(format!("r/{}: {}", p.community, p.flair.text));
+					total_filtered += 1;
 					flair_filtered += 1;
 					*flair_counts.entry((p.community.clone(), p.flair.text.clone())).or_insert(0) += 1;
-					return false;
 				}
 			}
-			true
-		});
+		}
 
 		let filtered_flairs: Vec<FilteredFlairItem> = flair_counts
 			.into_iter()
 			.map(|((sub, flair), count)| FilteredFlairItem { sub, flair, count })
 			.collect();
 
-		// Get the length of the Vec<Post> after applying the filter.
-		// If lb > la, then at least one post was removed.
-		let la: u64 = posts.len().try_into().unwrap_or(0);
+		let all_posts_filtered = !posts.is_empty() && posts.iter().all(|p| p.is_filtered);
 
-		(lb - la, flair_filtered, filtered_flairs, posts.is_empty())
+		(total_filtered, flair_filtered, filtered_flairs, all_posts_filtered)
 	}
 }
 
@@ -1015,6 +1020,8 @@ pub async fn parse_post(post: &Value) -> Post {
 		nsfw: post["data"]["over_18"].as_bool().unwrap_or_default(),
 		ws_url: val(post, "websocket_url"),
 		out_url: post["data"]["url_overridden_by_dest"].as_str().map(|a| a.to_string()),
+		is_filtered: false,
+		filter_reason: None,
 	}
 }
 

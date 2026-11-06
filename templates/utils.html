@@ -225,8 +225,15 @@
 
 {% macro post_in_list(post) -%}
 {% set post_should_be_blurred = (post.flags.nsfw && prefs.blur_nsfw=="on") || (post.flags.spoiler && prefs.blur_spoiler=="on") -%}
-<div class="post{% if post.flags.stickied %} stickied{% endif %}{% if post_should_be_blurred %} post_blurred{% endif %}" id="{{ post.id }}">
+<div class="post{% if post.flags.stickied %} stickied{% endif %}{% if post_should_be_blurred %} post_blurred{% endif %}{% if post.is_filtered %} is_filtered_post{% endif %}" id="{{ post.id }}">
 	<p class="post_header">
+		{% if post.is_filtered %}
+		<span class="filtered_post_badge">
+			<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="filter_icon"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon></svg>
+			<span>Filtered: {{ post.filter_reason.as_deref().unwrap_or("Filter") }}</span>
+		</span>
+		<span class="dot">&bull;</span>
+		{% endif %}
 		{% let community -%}
 		{% if post.community.starts_with("u_") -%}
 			{% let community = format!("u/{}", &post.community[2..]) -%}
