@@ -154,7 +154,7 @@ fn sanitize_next_url(next: &str) -> String {
 fn get_cookie_value(req: &Request<Body>, name: &str) -> Option<String> {
 	let cookie_header = req.headers().get(header::COOKIE)?.to_str().ok()?;
 	for part in cookie_header.split(';') {
-		if let Ok(c) = Cookie::parse_encoded(part.trim()) {
+		if let Ok(c) = Cookie::parse(part.trim()) {
 			if c.name() == name {
 				return Some(c.value().to_string());
 			}
@@ -347,7 +347,7 @@ pub async fn handle_callback(req: &Request<Body>) -> Result<Response<Body>, Stri
 		}
 	};
 
-	let state_payload: StatePayload = match verify_token(&state_cookie_val, &cfg.session_secret) {
+	let state_payload = match verify_token::<StatePayload>(&state_cookie_val, &cfg.session_secret) {
 		Some(p) if p.exp > now_secs() && constant_time_eq(p.state.as_bytes(), state_param.as_bytes()) => p,
 		_ => {
 			return Ok(Response::builder()
