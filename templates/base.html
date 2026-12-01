@@ -78,6 +78,13 @@
 						<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
 					</svg>
 				</a>
+				{% let oidc_user = crate::oidc::current_user() %}
+				{% if oidc_user.is_some() %}
+				<span id="oidc_user_badge" title="Autenticado vía OIDC" style="display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; font-size: 0.85em; opacity: 0.85;">
+					<span>{{ oidc_user.as_deref().unwrap_or_default() }}</span>
+					<a id="oidc_logout_link" href="/logout" title="Cerrar sesión" style="padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border-color, #555); text-decoration: none; color: inherit; font-size: 0.9em;">Cerrar sesión</a>
+				</span>
+				{% endif %}
 			</div>
 		</nav>
 		

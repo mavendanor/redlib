@@ -418,6 +418,18 @@ Assign a default value for each instance-specific setting by passing environment
 | `ENABLE_RSS`              | `["on", "off"]` | `off`                  | Enables RSS feed generation.                                                                              |
 | `FULL_URL`                | String          | (empty)                | Allows for proper URLs (for now, only needed by RSS)                                                      |
 
+### Optional OIDC/OAuth2 Authentication
+
+To protect the Redlib web UI with an OpenID Connect provider (e.g. Authentik), set the following environment variables. When all three `OIDC_*` variables are present, OIDC authentication is enabled automatically:
+
+| Name                 | Description                                                                                     |
+|----------------------|-------------------------------------------------------------------------------------------------|
+| `OIDC_CLIENT_ID`     | OIDC Client ID from your provider.                                                              |
+| `OIDC_CLIENT_SECRET` | OIDC Client Secret from your provider.                                                          |
+| `OIDC_METADATA_URL`  | Discovery URL (e.g. `https://auth.example.com/application/o/redlib/.well-known/openid-configuration`). |
+| `SESSION_SECRET`     | Fixed secret key used to sign session cookies across container restarts.                        |
+| `OIDC_SESSION_TTL`   | Optional session lifetime in seconds (default: `86400`).                                        |
+
 ## Default user settings
 
 Assign a default value for each user-modifiable setting by passing environment variables to Redlib in the format `REDLIB_DEFAULT_{Y}`. Replace `{Y}` with the setting name (see list below) in capital letters.

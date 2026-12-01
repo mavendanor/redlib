@@ -207,6 +207,7 @@ async fn main() {
 	redlib::oauth::init_poster_auth().await;
 	info!("Starting background version checker.");
 	version_check::spawn_version_checker();
+	_ = redlib::oidc::config();
 
 	// Define default headers (added to all responses)
 	app.default_headers = headers! {
@@ -221,6 +222,9 @@ async fn main() {
 			app.default_headers.insert("Strict-Transport-Security", val);
 		}
 	}
+
+	// Healthcheck endpoint
+	app.at("/health").get(|_| resource("ok", "text/plain", false).boxed());
 
 	// Read static files
 	app.at("/style.css").get(|_| style().boxed());

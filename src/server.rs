@@ -349,6 +349,80 @@ impl Server {
 						method => (method, false),
 					};
 
+					// Optional OIDC authentication middleware
+					let oidc_user = if crate::oidc::is_enabled() {
+						if path == "/oidc/login" {
+							return async move {
+								match crate::oidc::handle_login(&req).await {
+									Ok(mut res) => {
+										res.headers_mut().extend(def_headers);
+										if is_head {
+											*res.body_mut() = Body::empty();
+										}
+										Ok(res)
+									}
+									Err(msg) => new_boilerplate(def_headers, req_headers, 500, if is_head { Body::empty() } else { Body::from(msg) }).await,
+								}
+							}
+							.boxed();
+						} else if path == "/callback" {
+							return async move {
+								match crate::oidc::handle_callback(&req).await {
+									Ok(mut res) => {
+										res.headers_mut().extend(def_headers);
+										if is_head {
+											*res.body_mut() = Body::empty();
+										}
+										Ok(res)
+									}
+									Err(msg) => new_boilerplate(def_headers, req_headers, 500, if is_head { Body::empty() } else { Body::from(msg) }).await,
+								}
+							}
+							.boxed();
+						} else if path == "/logout" {
+							return async move {
+								match crate::oidc::handle_logout(&req).await {
+									Ok(mut res) => {
+										res.headers_mut().extend(def_headers);
+										if is_head {
+											*res.body_mut() = Body::empty();
+										}
+										Ok(res)
+									}
+									Err(msg) => new_boilerplate(def_headers, req_headers, 500, if is_head { Body::empty() } else { Body::from(msg) }).await,
+								}
+							}
+							.boxed();
+						} else if crate::oidc::is_public_path(&path) {
+							crate::oidc::verify_session(&req)
+						} else {
+							match crate::oidc::verify_session(&req) {
+								Some(user) => Some(user),
+								None => {
+									if method == &Method::GET {
+										return async move {
+											match crate::oidc::handle_login(&req).await {
+												Ok(mut res) => {
+													res.headers_mut().extend(def_headers);
+													if is_head {
+														*res.body_mut() = Body::empty();
+													}
+													Ok(res)
+												}
+												Err(msg) => new_boilerplate(def_headers, req_headers, 500, if is_head { Body::empty() } else { Body::from(msg) }).await,
+											}
+										}
+										.boxed();
+									} else {
+										return new_boilerplate(def_headers, req_headers, 401, Body::from("Authentication required")).boxed();
+									}
+								}
+							}
+						}
+					} else {
+						None
+					};
+
 					// Match the visited path with an added route
 					match router.recognize(&format!("/{}{}", method.as_str(), path)) {
 						// If a route was configured for this path
@@ -358,22 +432,23 @@ impl Server {
 
 							// Run the route's function
 							let func = (found.handler().to_owned().to_owned())(parammed);
-							async move {
-								match func.await {
-									Ok(mut res) => {
-										res.headers_mut().extend(def_headers);
-										if is_head {
-											*res.body_mut() = Body::empty();
-										} else {
-											let _ = compress_response(&req_headers, &mut res).await;
-										}
+							crate::oidc::CURRENT_OIDC_USER
+								.scope(oidc_user, async move {
+									match func.await {
+										Ok(mut res) => {
+											res.headers_mut().extend(def_headers);
+											if is_head {
+												*res.body_mut() = Body::empty();
+											} else {
+												let _ = compress_response(&req_headers, &mut res).await;
+											}
 
-										Ok(res)
+											Ok(res)
+										}
+										Err(msg) => new_boilerplate(def_headers, req_headers, 500, if is_head { Body::empty() } else { Body::from(msg) }).await,
 									}
-									Err(msg) => new_boilerplate(def_headers, req_headers, 500, if is_head { Body::empty() } else { Body::from(msg) }).await,
-								}
-							}
-							.boxed()
+								})
+								.boxed()
 						}
 						// If there was a routing error
 						Err(e) => new_boilerplate(def_headers, req_headers, 404, if is_head { Body::empty() } else { e.into() }).boxed(),
